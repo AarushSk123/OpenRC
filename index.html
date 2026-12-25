@@ -306,6 +306,17 @@
             <span>IP Camera Stream</span>
           </button>
 
+          <button id="menu-item-haptics" type="button" class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#f1fbf7] hover:bg-[#14382e] transition-colors text-left">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-[#2dd4a0] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="7" y="4" width="10" height="16" rx="2"/>
+                <path d="M3 9v6M21 9v6"/>
+              </svg>
+              <span>Haptics</span>
+            </span>
+            <span id="menu-haptics-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1b6b56] text-white">ON</span>
+          </button>
+
           <div class="h-px bg-[#2dd4a0]/15 my-0.5"></div>
 
           <button id="menu-item-fullscreen" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#f1fbf7] hover:bg-[#14382e] transition-colors text-left">
@@ -530,6 +541,18 @@
       <div class="bg-[#0d261f]/60 border border-[#2dd4a0]/15 rounded-2xl p-3 mb-4">
         <label class="text-xs text-[#7aa395] block mb-2">Color Palette</label>
         <div id="palette-picker" class="grid grid-cols-5 gap-2"></div>
+      </div>
+
+      <!-- Haptics & Vibration Toggle -->
+      <div class="bg-[#0d261f]/60 border border-[#2dd4a0]/15 rounded-2xl p-3 mb-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-[#f1fbf7]">Haptics &amp; Vibration</div>
+          <div class="text-[11px] text-[#7aa395]">Tactile feedback on buttons and joysticks</div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input id="opt-haptics" type="checkbox" checked class="sr-only peer" />
+          <div class="w-11 h-6 bg-[#050807] border border-[#2dd4a0]/25 rounded-full peer peer-checked:bg-[#1b6b56] after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+        </label>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4" id="map-grid"></div>
@@ -1231,6 +1254,26 @@
       setMenuOpen(false);
       openModal('modal-stream');
     });
+    function syncHapticsUI() {
+      const quickH = document.getElementById('quick-haptics');
+      const optH = document.getElementById('opt-haptics');
+      const badge = document.getElementById('menu-haptics-badge');
+      if (quickH) quickH.checked = state.haptics;
+      if (optH) optH.checked = state.haptics;
+      if (badge) {
+        badge.textContent = state.haptics ? 'ON' : 'OFF';
+        badge.className = state.haptics
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1b6b56] text-white'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-[#7aa395]';
+      }
+    }
+    document.getElementById('menu-item-haptics').addEventListener('click', () => {
+      state.haptics = !state.haptics;
+      syncHapticsUI();
+      try { localStorage.setItem('rc_haptics', String(state.haptics)); } catch (_) {}
+      if (state.haptics) vibrate(18);
+      toast(`Haptics ${state.haptics ? 'ON' : 'OFF'}`);
+    });
     document.getElementById('menu-item-fullscreen').addEventListener('click', () => {
       setMenuOpen(false);
       if (!document.fullscreenElement) {
@@ -1257,7 +1300,12 @@
     document.getElementById('btn-close-serial').addEventListener('click', () => sheet.classList.add('translate-y-full'));
     document.getElementById('btn-term-clear').addEventListener('click', () => { document.getElementById('term-logs').innerHTML = ''; });
     document.getElementById('quick-spring').addEventListener('change', (e) => { state.spring = e.target.checked; });
-    document.getElementById('quick-haptics').addEventListener('change', (e) => { state.haptics = e.target.checked; });
+    document.getElementById('quick-haptics').addEventListener('change', (e) => {
+      state.haptics = e.target.checked;
+      syncHapticsUI();
+      try { localStorage.setItem('rc_haptics', String(state.haptics)); } catch (_) {}
+      if (state.haptics) vibrate(18);
+    });
     document.getElementById('term-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = document.getElementById('term-input');
@@ -1393,11 +1441,18 @@
     try {
       const savedPalette = localStorage.getItem('rc_palette');
       if (savedPalette && PALETTES[savedPalette]) applyPalette(savedPalette);
+      const savedHaptics = localStorage.getItem('rc_haptics');
+      if (savedHaptics !== null) {
+        state.haptics = savedHaptics === 'true';
+      }
+      syncHapticsUI();
     } catch (_) {}
 
     function renderMapGrid() {
       document.getElementById('opt-cmd-format').value = state.cmdFormat;
       document.getElementById('opt-line-end').value = state.lineEnding;
+      const optHaptics = document.getElementById('opt-haptics');
+      if (optHaptics) optHaptics.checked = state.haptics;
       renderPalettePicker();
       const g = document.getElementById('map-grid');
       g.innerHTML = '';
@@ -1414,6 +1469,13 @@
     document.getElementById('btn-save-settings').addEventListener('click', () => {
       state.cmdFormat = document.getElementById('opt-cmd-format').value;
       state.lineEnding = document.getElementById('opt-line-end').value;
+      const optHaptics = document.getElementById('opt-haptics');
+      if (optHaptics) {
+        state.haptics = optHaptics.checked;
+        syncHapticsUI();
+        try { localStorage.setItem('rc_haptics', String(state.haptics)); } catch (_) {}
+        if (state.haptics) vibrate(18);
+      }
       document.querySelectorAll('[data-mk]').forEach(i => { state.map[i.dataset.mk] = i.value; });
       updateConnUI();
       toast('Settings saved');
