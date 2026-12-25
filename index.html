@@ -187,6 +187,18 @@
       height: clamp(160px, 46vmin, 310px);
     }
 
+    /* Reposition Horn & Gyro buttons to the right when IP stream is active */
+    main.stream-active #btn-horn {
+      top: -3.25rem;
+      right: 0;
+      left: auto;
+    }
+    main.stream-active #btn-gyro {
+      top: -3.25rem;
+      left: 0;
+      right: auto;
+    }
+
     /* Portrait Prompt Overlay */
     @media (orientation: landscape) {
       #portrait-prompt { display: none !important; }
@@ -331,7 +343,7 @@
   </header>
 
   <!-- ==================== 2. MAIN CONTROL DECK (Dual Analog Joysticks) ==================== -->
-  <main class="relative flex-1 flex items-center justify-between px-2 sm:px-8 lg:px-14 w-full min-h-0">
+  <main id="main-deck" class="relative flex-1 flex items-center justify-between px-2 sm:px-8 lg:px-14 w-full min-h-0">
 
     <!-- LEFT JOYSTICK: Throttle (^ v) -->
     <div class="relative flex items-center justify-center">
@@ -1483,6 +1495,7 @@
     });
 
     // IP Camera Stream Controls
+    const mainDeck = document.getElementById('main-deck');
     const streamContainer = document.getElementById('stream-container');
     const streamImg = document.getElementById('stream-img');
     const streamIframe = document.getElementById('stream-iframe');
@@ -1495,6 +1508,7 @@
       if (!cleanUrl) return toast('Enter a valid IP stream URL.', true);
 
       streamContainer.classList.remove('hidden');
+      mainDeck?.classList.add('stream-active');
       streamImg.src = '';
       streamIframe.src = '';
       streamImg.classList.add('hidden');
@@ -1528,6 +1542,7 @@
       streamPlaceholder.classList.remove('hidden');
       streamPlaceholderText.textContent = 'No IP Stream Active';
       streamContainer.classList.add('hidden');
+      mainDeck?.classList.remove('stream-active');
       closeModal('modal-stream');
       toast('IP stream hidden');
     }
