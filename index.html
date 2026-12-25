@@ -120,14 +120,14 @@
       position: relative;
       border-radius: 50%;
       background: radial-gradient(circle at 50% 50%,
-        rgba(45, 212, 160, 0.04) 0%,
-        rgba(27, 107, 86, 0.18) 46%,
-        rgba(27, 107, 86, 0.52) 80%,
-        rgba(45, 212, 160, 0.40) 100%);
-      border: 1.5px solid rgba(45, 212, 160, 0.22);
+        color-mix(in srgb, var(--emerald-bright) 4%, transparent) 0%,
+        color-mix(in srgb, var(--emerald-core) 18%, transparent) 46%,
+        color-mix(in srgb, var(--emerald-core) 52%, transparent) 80%,
+        color-mix(in srgb, var(--emerald-bright) 40%, transparent) 100%);
+      border: 1.5px solid color-mix(in srgb, var(--emerald-bright) 22%, transparent);
       box-shadow:
-        inset 0 0 44px rgba(5, 8, 7, 0.9),
-        0 0 38px rgba(27, 107, 86, 0.28);
+        inset 0 0 44px color-mix(in srgb, var(--bg-obsidian) 90%, transparent),
+        0 0 38px color-mix(in srgb, var(--emerald-core) 28%, transparent);
       touch-action: none;
       display: flex;
       align-items: center;
@@ -141,12 +141,12 @@
       height: 31%;
       border-radius: 50%;
       background: #ffffff;
-      color: #0e4a3b;
+      color: var(--emerald-core);
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow:
-        0 0 26px rgba(45, 212, 160, 0.65),
+        0 0 26px color-mix(in srgb, var(--emerald-bright) 65%, transparent),
         0 6px 18px rgba(0, 0, 0, 0.55);
       pointer-events: none;
       will-change: transform;
@@ -156,18 +156,18 @@
       transition: none;
     }
 
-    /* Status Dot Pulse */
-    @keyframes dotPulse {
-      0% { transform: scale(1); opacity: 0.9; }
-      70%, 100% { transform: scale(2.3); opacity: 0; }
-    }
-    .status-dot-pulse::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 9999px;
-      background: currentColor;
-      animation: dotPulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    /* Remap hard-coded emerald Tailwind classes to active theme variables */
+    [class*="bg-[#0a1411]"] { background-color: var(--surface-dark) !important; }
+    [class*="bg-[#0d261f]"] { background-color: var(--surface-pill) !important; }
+    [class*="bg-[#050807]"] { background-color: var(--bg-obsidian) !important; }
+    [class*="hover:bg-[#14382e]"]:hover { background-color: var(--surface-pill-hover) !important; }
+    [class*="text-[#2dd4a0]"] { color: var(--emerald-bright) !important; }
+    [class*="text-[#7aa395]"] { color: var(--text-muted) !important; }
+    [class*="text-[#f1fbf7]"] { color: var(--text-main) !important; }
+    [class*="border-[#2dd4a0]"] { border-color: var(--outline) !important; }
+    [class*="focus:border-[#2dd4a0]"]:focus { border-color: var(--emerald-bright) !important; }
+    [class*="accent-[#2dd4a0]"] { accent-color: var(--emerald-bright) !important; }
+    .term-scroll::-webkit-scrollbar-thumb { background: var(--emerald-core); }
     }
 
     /* Bottom Sheet & Modal Transitions */
@@ -524,6 +524,12 @@
             <option value="\r\n">CRLF (\r\n)</option>
           </select>
         </div>
+      </div>
+
+      <!-- Color Palette Picker -->
+      <div class="bg-[#0d261f]/60 border border-[#2dd4a0]/15 rounded-2xl p-3 mb-4">
+        <label class="text-xs text-[#7aa395] block mb-2">Color Palette</label>
+        <div id="palette-picker" class="grid grid-cols-5 gap-2"></div>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4" id="map-grid"></div>
@@ -1264,9 +1270,135 @@
     });
 
     // Settings Mapping Grid
+    const PALETTES = {
+      emerald: {
+        name: 'Emerald',
+        swatch: '#2dd4a0',
+        vars: {
+          '--bg-obsidian': '#050807',
+          '--surface-pill': '#0d261f',
+          '--surface-pill-hover': '#14382e',
+          '--surface-dark': '#0a1411',
+          '--emerald-core': '#1b6b56',
+          '--emerald-bright': '#2dd4a0',
+          '--emerald-glow': 'rgba(45, 212, 160, 0.38)',
+          '--text-main': '#f1fbf7',
+          '--text-muted': '#7aa395',
+          '--outline': 'rgba(45, 212, 160, 0.16)'
+        }
+      },
+      ocean: {
+        name: 'Ocean',
+        swatch: '#38bdf8',
+        vars: {
+          '--bg-obsidian': '#04070c',
+          '--surface-pill': '#0c1f33',
+          '--surface-pill-hover': '#132f4d',
+          '--surface-dark': '#07111c',
+          '--emerald-core': '#0369a1',
+          '--emerald-bright': '#38bdf8',
+          '--emerald-glow': 'rgba(56, 189, 248, 0.38)',
+          '--text-main': '#f0f9ff',
+          '--text-muted': '#7dd3fc',
+          '--outline': 'rgba(56, 189, 248, 0.18)'
+        }
+      },
+      amber: {
+        name: 'Amber',
+        swatch: '#fbbf24',
+        vars: {
+          '--bg-obsidian': '#090704',
+          '--surface-pill': '#261b0b',
+          '--surface-pill-hover': '#382810',
+          '--surface-dark': '#140f07',
+          '--emerald-core': '#b45309',
+          '--emerald-bright': '#fbbf24',
+          '--emerald-glow': 'rgba(251, 191, 36, 0.36)',
+          '--text-main': '#fffbeb',
+          '--text-muted': '#fcd34d',
+          '--outline': 'rgba(251, 191, 36, 0.18)'
+        }
+      },
+      crimson: {
+        name: 'Crimson',
+        swatch: '#fb7185',
+        vars: {
+          '--bg-obsidian': '#090406',
+          '--surface-pill': '#2b0f18',
+          '--surface-pill-hover': '#401624',
+          '--surface-dark': '#17080d',
+          '--emerald-core': '#be123c',
+          '--emerald-bright': '#fb7185',
+          '--emerald-glow': 'rgba(251, 113, 133, 0.36)',
+          '--text-main': '#fff1f2',
+          '--text-muted': '#fda4af',
+          '--outline': 'rgba(251, 113, 133, 0.18)'
+        }
+      },
+      violet: {
+        name: 'Violet',
+        swatch: '#a78bfa',
+        vars: {
+          '--bg-obsidian': '#06040a',
+          '--surface-pill': '#1b112e',
+          '--surface-pill-hover': '#291a45',
+          '--surface-dark': '#0f0a1a',
+          '--emerald-core': '#6d28d9',
+          '--emerald-bright': '#a78bfa',
+          '--emerald-glow': 'rgba(167, 139, 250, 0.38)',
+          '--text-main': '#f5f3ff',
+          '--text-muted': '#c4b5fd',
+          '--outline': 'rgba(167, 139, 250, 0.18)'
+        }
+      }
+    };
+
+    function applyPalette(key) {
+      const palette = PALETTES[key] || PALETTES.emerald;
+      const root = document.documentElement;
+      Object.entries(palette.vars).forEach(([cssVar, val]) => {
+        root.style.setProperty(cssVar, val);
+      });
+      state.palette = PALETTES[key] ? key : 'emerald';
+      try { localStorage.setItem('rc_palette', state.palette); } catch (_) {}
+      document.querySelectorAll('[data-palette]').forEach(btn => {
+        const active = btn.dataset.palette === state.palette;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-white', active);
+        btn.classList.toggle('scale-105', active);
+      });
+    }
+
+    function renderPalettePicker() {
+      const box = document.getElementById('palette-picker');
+      if (!box) return;
+      box.innerHTML = '';
+      Object.entries(PALETTES).forEach(([key, p]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.palette = key;
+        btn.title = p.name;
+        btn.className = 'flex flex-col items-center gap-1 p-1.5 rounded-xl bg-[#050807] border border-white/10 hover:border-white/30 transition-all';
+        btn.innerHTML = `<span class="w-6 h-6 rounded-full" style="background:${p.swatch};box-shadow:0 0 12px ${p.swatch}80"></span><span class="text-[10px] font-medium text-[#f1fbf7]">${p.name}</span>`;
+        btn.addEventListener('click', () => {
+          applyPalette(key);
+          toast(`Theme: ${p.name}`);
+        });
+        box.appendChild(btn);
+      });
+      applyPalette(state.palette || 'emerald');
+    }
+
+    // Restore saved palette on load
+    try {
+      const savedPalette = localStorage.getItem('rc_palette');
+      if (savedPalette && PALETTES[savedPalette]) applyPalette(savedPalette);
+    } catch (_) {}
+
     function renderMapGrid() {
       document.getElementById('opt-cmd-format').value = state.cmdFormat;
       document.getElementById('opt-line-end').value = state.lineEnding;
+      renderPalettePicker();
       const g = document.getElementById('map-grid');
       g.innerHTML = '';
       Object.entries(state.map).forEach(([k, v]) => {
