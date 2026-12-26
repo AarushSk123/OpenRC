@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="OpenRC" />
-  <title>OpenRC Controller</title>
+  <title>OpenRC — Universal RC Controller</title>
 
   <link rel="manifest" id="pwa-manifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -294,9 +294,9 @@
       <button id="btn-gyro" title="Gyroscope Steering" class="m3-btn-clean absolute -top-2 -left-2 sm:top-0 sm:-left-8 w-10 h-10 rounded-full flex items-center justify-center shadow-lg">
         <span class="material-symbols-rounded text-[20px]">screen_rotation_alt</span>
       </button>
-      <div id="joy-steer" class="joy-base joy-size" data-axis="xy">
+      <div id="joy-steer" class="joy-base joy-size" data-axis="x">
         <div id="knob-steer" class="joy-knob">
-          <span class="material-symbols-rounded text-[32px]">open_with</span>
+          <span class="material-symbols-rounded text-[32px]">code</span>
         </div>
       </div>
     </div>
@@ -696,7 +696,7 @@
     }
 
     initJoystick('joy-throttle', 'knob-throttle', 'y');
-    initJoystick('joy-steer', 'knob-steer', 'xy');
+    initJoystick('joy-steer', 'knob-steer', 'x');
 
     // Modals & Dropdown Helpers
     function openModal(id) {
